@@ -125,3 +125,15 @@ details.panel > summary { cursor: pointer; list-style: revert; margin-bottom: 4p
 .q { font-size: 13px; color: #475467; background: #f8f9fb; border-radius: 6px; padding: 6px 8px; margin-top: 4px; }
 .banner[hidden] { display: none; }
 .field .sub { display: block; margin-top: 4px; font-size: 13px; color: #666; }
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }
+.pager:empty { display: none; }
+.pager .pages { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-left: auto; }
+.pager .pages button { min-width: 34px; padding: 3px 8px; font-size: 13px; }
+.pager .pages button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.pager .gap { color: var(--muted); padding: 0 2px; }
+.pager .bulk { font-size: 13px; padding: 4px 10px; color: var(--bad); border-color: var(--bad); }
+.actions button.nofit { color: var(--bad); }
+.actions button.restore { color: var(--accent); }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #222; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.25); z-index: 50; }
+.toast[hidden] { display: none; }
+.toast button { margin-left: 10px; background: #fff; color: #222; border: 0; padding: 3px 10px; border-radius: 4px; cursor: pointer; }

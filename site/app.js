@@ -3,7 +3,7 @@
   "use strict";
 
   const STORE_KEY = "macau-jobs-v1";
-  const PAGE_SIZE = 50;
+  const PAGE_SIZE = 40;
   const TYPES = ["全職", "兼職", "其他"];
 
   // ---------- 小工具 ----------
@@ -23,7 +23,10 @@
   let JOBS = [];
   let EDU = {};
   let tab = "new";
-  let shown = PAGE_SIZE;
+  let page = 0; // 目前第幾頁（從 0 算）
+  let undoKeys = null; // 剛剛打叉的，給「復原」用
+  let toastTimer = null;
+  let currentPageKeys = [];
 
   const defaultStore = () => ({
     version: 1,
@@ -31,6 +34,7 @@
     filters: { include: "", exclude: "", company: "", types: [], typeUnknown: true, salary: "", sources: [] },
     profile: { mode: "strict", edu: "", exp: "", age: "", res: "", langOn: false, langs: [], majorOn: false, majors: [], certOn: false, certs: [] },
     fav: {},
+    nofit: {}, // 不適配：key → 標記的日期
     applied: {},
     visit: { lastDay: null, prevDay: null },
     since: null,
@@ -326,7 +330,7 @@
     else if (kind === "all") store.since = days[0] || latest;
     else store.since = addDays(latest, -(+kind - 1));
     $("since").value = store.since;
-    shown = PAGE_SIZE;
+    page = 0;
     save(false);
     render();
   }
@@ -338,7 +342,9 @@
     const mode = store.profile.mode || "strict";
     const pass = [];
     const hidden = [];
+    const nofit = store.nofit || {};
     for (const j of JOBS) {
+      if (nofit[j.k]) continue;
       if (!filterReasons(j)) continue;
       const why = profileReasons(j);
       const hard = mode === "strict" ? why : why.filter((w) => !w.relax);
@@ -364,6 +370,8 @@
     tabsEl.querySelector('[data-tab="fav"] span').textContent = `(${favs.length})`;
     tabsEl.querySelector('[data-tab="applied"] span').textContent = `(${apps.length})`;
     tabsEl.querySelector('[data-tab="hidden"] span').textContent = `(${hiddenList.length})`;
+    const nofitList = JOBS.filter((j) => nofit[j.k]).sort((a, b) => (nofit[b.k] || "").localeCompare(nofit[a.k] || "") || b.d.localeCompare(a.d));
+    tabsEl.querySelector('[data-tab="nofit"] span').textContent = `(${nofitList.length})`;
     tabsEl.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
 
     const byKey = new Map(JOBS.map((j) => [j.k, j]));
@@ -378,6 +386,9 @@
     } else if (tab === "hidden") {
       items = hiddenList;
       note = `這些招聘有你不符合的硬性門檻（${fmtDate(since)}起，共 ${hiddenList.length} 則）。如果發現判斷錯誤，可以直接點進原網站確認。`;
+    } else if (tab === "nofit") {
+      items = nofitList.map((j) => [j, null]);
+      note = `標為不適配的招聘共 ${nofitList.length} 則，不管選哪個日期都不會出現在「招聘」。按「移回」可以放回去。`;
     } else {
       const src = tab === "fav" ? favs : apps;
       items = src.map((s) => [byKey.get(s.k) || snapshotJob(s), null]);
@@ -385,10 +396,39 @@
     }
     if (!JOBS.length) note = "還沒有招聘資料。第一次自動更新完成後（可能要幾個小時），重新整理這個網頁就會出現。";
     $("list-note").textContent = note;
-    const page = items.slice(0, shown);
-    $("list").innerHTML = page.length ? page.map(([j, why, soft]) => card(j, why, soft)).join("") : '<div class="empty">沒有符合的招聘</div>';
-    $("more").hidden = items.length <= shown;
-    $("more").textContent = `顯示更多（還有 ${items.length - shown} 則）`;
+    const pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+    if (page >= pages) page = pages - 1;
+    const slice = items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+    currentPageKeys = slice.map(([j]) => j.k);
+    $("list").innerHTML = slice.length ? slice.map(([j, why, soft]) => card(j, why, soft)).join("") : '<div class="empty">沒有符合的招聘</div>';
+    const canBulk = (tab === "new" || tab === "hidden") && slice.some(([j]) => !store.fav[j.k] && !store.applied[j.k]);
+    const bulk = canBulk ? '<button class="bulk" data-bulk="1">✕ 這一頁全部標為不適配（收藏、已投履歷的除外）</button>' : "";
+    $("pager-top").innerHTML = bulk + pagerHtml(pages);
+    $("pager").innerHTML = pagerHtml(pages);
+  }
+
+  function pagerHtml(pages) {
+    if (pages <= 1) return "";
+    const nums = new Set([0, pages - 1]);
+    for (let i = page - 2; i <= page + 2; i++) if (i >= 0 && i < pages) nums.add(i);
+    const sorted = [...nums].sort((a, b) => a - b);
+    let html = `<button data-page="${page - 1}" ${page === 0 ? "disabled" : ""}>‹ 上一頁</button>`;
+    let last = -1;
+    for (const i of sorted) {
+      if (i - last > 1) html += '<span class="gap">…</span>';
+      html += `<button data-page="${i}" class="${i === page ? "active" : ""}">${i + 1}</button>`;
+      last = i;
+    }
+    html += `<button data-page="${page + 1}" ${page >= pages - 1 ? "disabled" : ""}>下一頁 ›</button>`;
+    return `<span class="pages">${html}</span>`;
+  }
+
+  function showToast(html) {
+    const t = $("toast");
+    t.innerHTML = html;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; undoKeys = null; }, 8000);
   }
 
   function snapshotJob(s) {
@@ -425,6 +465,7 @@
         <div class="actions">
           <button data-fav="${esc(j.k)}" class="${fav ? "on" : ""}">${fav ? "★ 已收藏" : "☆ 收藏"}</button>
           <button data-apply="${esc(j.k)}" class="${app ? "applied-on" : ""}">${app ? `${fmtDate(app.date)}已投` : "標記已投履歷"}</button>
+          ${(store.nofit || {})[j.k] ? `<button data-nofit="${esc(j.k)}" class="restore">↩ 移回</button>` : (j.gone ? "" : `<button data-nofit="${esc(j.k)}" class="nofit" title="不適配：以後不再出現在「招聘」">✕ 不適配</button>`)}
         </div>
       </div>
       <div class="meta">${meta.join("")}</div>
@@ -515,28 +556,58 @@
     $("p-certs").classList.toggle("disabled", !p.certOn);
   }
 
-  const onFormChange = debounce(() => { readForm(); shown = PAGE_SIZE; save(); render(); }, 250);
+  const onFormChange = debounce(() => { readForm(); page = 0; save(); render(); }, 250);
 
   function bind() {
     document.querySelector(".side").addEventListener("input", (e) => {
       if (e.target.id === "since" || e.target.id === "import") return;
       onFormChange();
     });
-    $("since").addEventListener("change", () => { store.since = $("since").value; shown = PAGE_SIZE; save(false); render(); });
+    $("since").addEventListener("change", () => { store.since = $("since").value; page = 0; save(false); render(); });
     document.querySelectorAll(".quick button").forEach((b) => (b.onclick = () => setSince(b.dataset.since)));
     $("day-counts").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-day]");
-      if (b) { store.since = b.dataset.day; $("since").value = store.since; shown = PAGE_SIZE; save(false); render(); }
+      if (b) { store.since = b.dataset.day; $("since").value = store.since; page = 0; save(false); render(); }
     });
     $("tabs").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-tab]");
-      if (b) { tab = b.dataset.tab; shown = PAGE_SIZE; render(); window.scrollTo({ top: 0 }); }
+      if (b) { tab = b.dataset.tab; page = 0; render(); window.scrollTo({ top: 0 }); }
     });
-    $("more").onclick = () => { shown += PAGE_SIZE; render(); };
+    const onPager = (e) => {
+      const b = e.target.closest("button[data-page]");
+      if (b && !b.disabled) { page = +b.dataset.page; render(); window.scrollTo({ top: 0 }); return; }
+      if (e.target.closest("[data-bulk]")) {
+        store.nofit ||= {};
+        const day = localDay();
+        const keys = currentPageKeys.filter((k) => !store.fav[k] && !store.applied[k] && !store.nofit[k]);
+        keys.forEach((k) => (store.nofit[k] = day));
+        undoKeys = keys;
+        save(); render(); window.scrollTo({ top: 0 });
+        showToast(`已將 ${keys.length} 則標為不適配。<button data-undo="1">復原</button>`);
+      }
+    };
+    $("pager-top").addEventListener("click", onPager);
+    $("pager").addEventListener("click", onPager);
+    $("toast").addEventListener("click", (e) => {
+      if (!e.target.closest("[data-undo]") || !undoKeys) return;
+      undoKeys.forEach((k) => delete store.nofit[k]);
+      undoKeys = null;
+      $("toast").hidden = true;
+      save(); render();
+    });
     $("list").addEventListener("click", (e) => {
       const fav = e.target.closest("[data-fav]");
       const app = e.target.closest("[data-apply]");
       const tq = e.target.closest("[data-q]");
+      const nf = e.target.closest("[data-nofit]");
+      if (nf) {
+        const k = nf.dataset.nofit;
+        store.nofit ||= {};
+        if (store.nofit[k]) delete store.nofit[k];
+        else { store.nofit[k] = localDay(); undoKeys = [k]; showToast(`已標為不適配。<button data-undo="1">復原</button>`); }
+        save(); render();
+        return;
+      }
       if (fav) {
         const k = fav.dataset.fav;
         if (store.fav[k]) delete store.fav[k];
@@ -598,11 +669,11 @@
     updateStorageStatus();
     render();
     await initFile();
-    if (!fileHandle && Object.keys(store.fav).length + Object.keys(store.applied).length > 0) {
+    const marks = Object.keys(store.fav).length + Object.keys(store.applied).length + Object.keys(store.nofit || {}).length;
+    if (!fileHandle && marks > 0) {
       const last = store.lastBackup ? new Date(store.lastBackup) : null;
-      if (!last || Date.now() - last.getTime() > 14 * 864e5) {
-        showBanner("你的收藏和已投履歷只存在這個瀏覽器，超過兩星期沒有備份了。建議到左邊「備份與存檔」連結一個備份檔。");
-      }
+      if (!last) showBanner("你的收藏、已投履歷和不適配紀錄只存在這個瀏覽器，還沒有備份過。建議到左邊「備份與存檔」按「建立新備份檔」。");
+      else if (Date.now() - last.getTime() > 14 * 864e5) showBanner("你的收藏、已投履歷和不適配紀錄只存在這個瀏覽器，超過兩星期沒有備份了。建議到左邊「備份與存檔」連結一個備份檔。");
     }
   }
 

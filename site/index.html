@@ -103,7 +103,7 @@
 
     <details class="panel">
       <summary><h2>備份與存檔</h2></summary>
-      <p class="hint">收藏、已投履歷和篩選條件會自動存在這個瀏覽器。連結一個備份檔後，每次變動都會自動寫進檔案；把檔案放在 Google Drive 之類的同步資料夾，換電腦也能用。</p>
+      <p class="hint">收藏、已投履歷、不適配和篩選條件會自動存在這個瀏覽器。連結一個備份檔後，每次變動都會自動寫進檔案；把檔案放在 Google Drive 之類的同步資料夾，換電腦也能用。</p>
       <div class="stack">
         <button id="file-create">建立新備份檔</button>
         <button id="file-open">連結現有備份檔</button>
@@ -126,10 +126,13 @@
       <button data-tab="fav">收藏 <span></span></button>
       <button data-tab="applied">已投履歷 <span></span></button>
       <button data-tab="hidden">被條件篩掉 <span></span></button>
+      <button data-tab="nofit">不適配 <span></span></button>
     </nav>
     <p id="list-note" class="list-note"></p>
+    <div id="pager-top" class="pager"></div>
     <div id="list"></div>
-    <button id="more" class="more" hidden>顯示更多</button>
+    <div id="pager" class="pager"></div>
+    <div id="toast" class="toast" hidden></div>
   </main>
 </div>
 
