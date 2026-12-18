@@ -1,0 +1,88 @@
+name: 每日更新招聘
+
+on:
+  schedule:
+    # 每天 UTC 23:07 ＝ 澳門時間早上 7:07（GitHub 的排程有時會晚幾十分鐘）
+    - cron: "7 23 * * *"
+  workflow_dispatch:
+    inputs:
+      max_details:
+        description: "每個網站最多讀幾則新詳細頁（空白＝不限）"
+        required: false
+        default: ""
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - ".github/workflows/update.yml"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: 安裝套件
+        run: pip install -r requirements.txt
+
+      - name: 測試門檻判斷
+        run: python -m unittest discover -s tests -v
+
+      - name: 抓取招聘
+        env:
+          MAX_MINUTES: "300"
+        run: |
+          if [ -n "${{ github.event.inputs.max_details }}" ]; then
+            python scraper/main.py --max-details "${{ github.event.inputs.max_details }}"
+          else
+            python scraper/main.py
+          fi
+
+      - name: 存回資料
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data site/data
+          if git diff --cached --quiet; then
+            echo "沒有變動"
+          else
+            git commit -m "更新招聘資料 $(TZ=Asia/Macau date +%Y-%m-%d)"
+            for i in 1 2 3 4; do git push && break; sleep $((i * 10)); git pull --rebase; done
+          fi
+
+  deploy:
+    needs: scrape
+    if: always() && (needs.scrape.result == 'success' || needs.scrape.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>澳門新招聘</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>澳門新招聘</h1>
+    <span id="updated" class="muted"></span>
+  </div>
+  <div id="storage-status" class="storage-status"></div>
+</header>
+
+<div id="banner" class="banner" hidden></div>
+
+<div class="layout">
+  <aside class="side">
+    <section class="panel">
+      <h2>日期</h2>
+      <div class="row">
+        <label for="since">顯示從</label>
+        <input type="date" id="since">
+        <span>起新增的招聘</span>
+      </div>
+      <div class="quick">
+        <button data-since="last">上次打開之後</button>
+        <button data-since="today">最新一天</button>
+        <button data-since="7">最近 7 天</button>
+        <button data-since="all">全部</button>
+      </div>
+      <div id="day-counts" class="day-counts"></div>
+    </section>
+
+    <details class="panel" open>
+      <summary><h2>篩選條件</h2></summary>
+      <p class="hint">沒填的項目就不篩。多個關鍵字用空格或逗號分開。</p>
+      <label class="field">包含關鍵字（任一個符合就顯示）
+        <input type="text" id="f-include" placeholder="例如：會計 行政">
+      </label>
+      <label class="field">排除關鍵字
+        <input type="text" id="f-exclude" placeholder="例如：夜班 銷售">
+      </label>
+      <label class="field">排除公司
+        <input type="text" id="f-company" placeholder="公司名稱的一部分">
+      </label>
+      <div class="field">工作性質（都不勾＝不篩）
+        <div class="checks" id="f-types"></div>
+      </div>
+      <label class="field">最低月薪（澳門元）
+        <input type="number" id="f-salary" min="0" step="500" placeholder="例如：15000">
+        <small class="hint">沒寫薪資的照樣顯示</small>
+      </label>
+      <div class="field">來源網站（都不勾＝全部）
+        <div class="checks" id="f-sources"></div>
+      </div>
+    </details>
+
+    <details class="panel" open>
+      <summary><h2>我的條件</h2></summary>
+      <p class="hint">招聘寫了硬性門檻而你不符合，就會被篩掉；寫「優先」的照樣顯示。沒填的項目不篩。</p>
+      <label class="field">最高學歷
+        <select id="p-edu"><option value="">（不篩）</option></select>
+      </label>
+      <label class="field">工作經驗（年）
+        <input type="number" id="p-exp" min="0" step="0.5" placeholder="（不篩）">
+      </label>
+      <label class="field">年齡
+        <input type="number" id="p-age" min="14" max="80" placeholder="（不篩）">
+      </label>
+      <label class="field">澳門居民身份證
+        <select id="p-res">
+          <option value="">（不篩）</option>
+          <option value="yes">有</option>
+          <option value="no">沒有</option>
+        </select>
+      </label>
+      <div class="field">
+        <label class="switch"><input type="checkbox" id="p-lang-on"> 篩選語言：我會以下語言</label>
+        <div class="checks" id="p-langs"></div>
+      </div>
+      <div class="field">
+        <label class="switch"><input type="checkbox" id="p-major-on"> 篩選科系：我讀的是</label>
+        <div class="checks" id="p-majors"></div>
+      </div>
+      <div class="field">
+        <label class="switch"><input type="checkbox" id="p-cert-on"> 篩選證照：我有以下證照</label>
+        <div class="checks" id="p-certs"></div>
+      </div>
+    </details>
+
+    <details class="panel">
+      <summary><h2>備份與存檔</h2></summary>
+      <p class="hint">收藏、已投履歷和篩選條件會自動存在這個瀏覽器。連結一個備份檔後，每次變動都會自動寫進檔案；把檔案放在 Google Drive 之類的同步資料夾，換電腦也能用。</p>
+      <div class="stack">
+        <button id="file-create">建立新備份檔</button>
+        <button id="file-open">連結現有備份檔</button>
+        <button id="file-unlink" hidden>取消連結</button>
+        <button id="export">下載一份備份</button>
+        <label class="button-like">載入備份<input type="file" id="import" accept=".json,application/json" hidden></label>
+      </div>
+      <p id="file-info" class="hint"></p>
+    </details>
+
+    <details class="panel">
+      <summary><h2>資料來源</h2></summary>
+      <ul id="sources" class="sources"></ul>
+    </details>
+  </aside>
+
+  <main class="main">
+    <nav class="tabs" id="tabs">
+      <button data-tab="new" class="active">招聘 <span></span></button>
+      <button data-tab="fav">收藏 <span></span></button>
+      <button data-tab="applied">已投履歷 <span></span></button>
+      <button data-tab="hidden">被條件篩掉 <span></span></button>
+    </nav>
+    <p id="list-note" class="list-note"></p>
+    <div id="list"></div>
+    <button id="more" class="more" hidden>顯示更多</button>
+  </main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

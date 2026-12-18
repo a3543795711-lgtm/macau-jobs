@@ -1,0 +1,28 @@
+{
+  "_說明": "證照清單。name 是網頁上顯示的名稱，aliases 是招聘內文可能出現的寫法（不分大小寫）。要新增寫法，直接在 aliases 裡加。",
+  "certs": [
+    {"name": "駕駛執照（輕型汽車）", "aliases": ["駕駛執照", "駕駛証", "駕駛證", "駕照", "車牌", "輕型汽車", "driving licence", "driving license", "driver's license", "driver license"]},
+    {"name": "重型汽車駕駛執照", "aliases": ["重型汽車", "重型車輛駕駛", "大貨車牌", "巴士牌", "heavy vehicle licen"]},
+    {"name": "電單車駕駛執照", "aliases": ["電單車駕駛", "電單車執照", "電單車牌", "電單車駕照", "motorcycle licen"]},
+    {"name": "職安卡（平安咭）", "aliases": ["職安卡", "平安咭", "平安卡", "職業安全卡", "建築業職安卡"]},
+    {"name": "急救證書", "aliases": ["急救證", "急救証", "急救資格", "急救員證", "first aid"]},
+    {"name": "食物衛生證書", "aliases": ["食物衛生", "食品衛生", "食品安全證", "food hygiene", "food safety cert"]},
+    {"name": "保安員工作證", "aliases": ["保安員工作證", "保安員證", "保安證", "保安工作證", "security guard licen"]},
+    {"name": "莊荷證書", "aliases": ["荷官證", "莊荷證", "莊荷培訓證書", "莊荷資格", "dealer licen", "dealer cert"]},
+    {"name": "導遊證", "aliases": ["導遊證", "導遊執照", "導遊員證", "tour guide licen"]},
+    {"name": "護士執照", "aliases": ["護士執照", "護士牌照", "註冊護士", "護士完全執照", "護士註冊", "護士資格", "護士專業資格", "registered nurse", "nursing licen"]},
+    {"name": "醫生執照", "aliases": ["醫生執照", "醫師執照", "醫生牌照", "醫生專業資格", "medical licen", "medical practitioner licen"]},
+    {"name": "藥劑師執照", "aliases": ["藥劑師執照", "藥劑師牌照", "藥劑師專業資格", "pharmacist licen"]},
+    {"name": "註冊會計師", "aliases": ["註冊會計師", "執業會計師", "核數師", "CPA", "ACCA", "HKICPA", "chartered accountant"]},
+    {"name": "電工執照", "aliases": ["電工執照", "電工證", "電業工程人員", "持牌電工", "電力技術員證", "electrician licen"]},
+    {"name": "社工註冊", "aliases": ["社工註冊", "註冊社工", "社會工作者註冊", "社工專業資格", "registered social worker"]},
+    {"name": "教師資格", "aliases": ["教師資格", "教師專業資格", "教育文憑", "PGDE", "teaching qualification", "teacher certification"]},
+    {"name": "律師執照", "aliases": ["律師執照", "執業律師", "律師資格", "lawyer licen", "admitted as a lawyer"]},
+    {"name": "保險中介人執照", "aliases": ["保險中介人", "保險代理人執照", "保險推銷員執照", "保險從業資格", "insurance intermediar", "insurance agent licen"]},
+    {"name": "地產中介執照", "aliases": ["地產中介人", "房地產中介", "地產經紀准照", "地產經紀執照", "real estate agent licen"]},
+    {"name": "叉車（鏟車）牌", "aliases": ["叉車", "鏟車", "forklift"]},
+    {"name": "LCCI", "aliases": ["LCCI"]},
+    {"name": "PMP 項目管理", "aliases": ["PMP", "項目管理專業人士"]},
+    {"name": "CCNA / 網絡認證", "aliases": ["CCNA", "CCNP", "CCIE"]}
+  ]
+}

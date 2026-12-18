@@ -1,0 +1,27 @@
+{
+  "_說明": "科系清單。只有在「專業、主修、學系、學位、degree in」等字眼附近出現時才算科系要求。要新增寫法，直接在 aliases 裡加。",
+  "majors": [
+    {"name": "會計", "aliases": ["會計", "核數", "審計", "accounting", "accountancy", "auditing"]},
+    {"name": "財務／金融", "aliases": ["財務", "金融", "銀行", "經濟", "finance", "financial", "banking", "economics"]},
+    {"name": "工商管理", "aliases": ["工商管理", "企業管理", "商業管理", "商科", "管理學", "business administration", "business management", "commerce", "business"]},
+    {"name": "資訊科技／電腦", "aliases": ["資訊科技", "資訊系統", "電腦", "計算機", "軟件工程", "軟體工程", "信息科技", "數據科學", "computer", "information technology", "information system", "software engineering", "data science"]},
+    {"name": "土木工程", "aliases": ["土木", "結構工程", "civil engineering", "structural engineering"]},
+    {"name": "機械工程", "aliases": ["機械工程", "機械", "mechanical engineering"]},
+    {"name": "電機／電子工程", "aliases": ["電機", "電子工程", "電氣", "機電", "電力工程", "electrical engineering", "electronic engineering", "electrical"]},
+    {"name": "建築", "aliases": ["建築學", "建築設計", "architecture", "architectural"]},
+    {"name": "工程（其他）", "aliases": ["工程", "engineering"]},
+    {"name": "酒店／旅遊／博彩管理", "aliases": ["酒店管理", "酒店", "旅遊", "款客", "博彩", "會展", "hospitality", "tourism", "hotel management", "gaming", "event management"]},
+    {"name": "法律", "aliases": ["法律", "法學", "law", "legal"]},
+    {"name": "人力資源", "aliases": ["人力資源", "human resource"]},
+    {"name": "市場／傳播／新聞", "aliases": ["市場學", "市場營銷", "市場推廣", "傳播", "新聞", "公共關係", "廣告", "marketing", "communication", "journalism", "public relations", "advertising", "media"]},
+    {"name": "設計", "aliases": ["設計", "design"]},
+    {"name": "教育", "aliases": ["教育", "education"]},
+    {"name": "護理", "aliases": ["護理", "nursing"]},
+    {"name": "醫學／藥學", "aliases": ["醫學", "藥學", "藥劑", "medicine", "medical", "pharmacy"]},
+    {"name": "社工／心理", "aliases": ["社會工作", "社工", "心理", "social work", "psychology"]},
+    {"name": "語言／翻譯", "aliases": ["翻譯", "語言學", "中文", "英文", "葡文", "葡語", "translation", "linguistics", "portuguese", "english", "chinese"]},
+    {"name": "公共行政", "aliases": ["行政管理", "公共行政", "公共管理", "public administration"]},
+    {"name": "理科（化學／生物／物理／數學）", "aliases": ["化學", "生物", "物理", "數學", "統計", "chemistry", "biology", "physics", "mathematics", "statistics"]},
+    {"name": "餐飲／廚藝", "aliases": ["廚藝", "烹飪", "餐飲管理", "culinary"]}
+  ]
+}
