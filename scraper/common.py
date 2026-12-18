@@ -100,16 +100,73 @@ def job_type(*texts):
     if not t:
         return ""
     full = bool(re.search(r"全職|full[\s_-]?time", t))
-    part = bool(re.search(r"兼職|part[\s_-]?time|時薪", t))
+    part = bool(re.search(r"兼職|part[\s_-]?time", t) or HOURLY.search(t))
     if full and part:
         return "全職/兼職"
     if full:
         return "全職"
     if part:
         return "兼職"
-    if re.search(r"合約|合同|contract|臨時|temporary|實習|intern|自由|freelance|日薪|summer|暑期", t):
-        return "其他"
+    # 網站欄位（短字）用寬鬆的比對；內文要嚴格，免得「international」「contractor」「臨時性的工作」被當成實習、合約、臨時工
+    for x in texts:
+        x = (x or "").lower()
+        if not x:
+            continue
+        if OTHER_FIELD.fullmatch(x.strip()):
+            return "其他"
+        if OTHER_TEXT.search(x):
+            return "其他"
     return ""
+
+
+# 整個欄位只是工作性質的字（例如「合約」「TEMPORARY」「全職/合約」）
+OTHER_FIELD = re.compile(
+    r"[\s/,、()（）]*(?:(?:合約|合同|contract(?:or)?|臨時|temporary|實習|intern(?:ship)?|自由|freelance|日薪|summer|暑期|"
+    r"全職|兼職|full[\s_-]?time|part[\s_-]?time|seasonal)(?:工|制|生|員工|\s*job)?[\s/,、()（）]*)+",
+    re.I,
+)
+OTHER_TEXT = re.compile(
+    r"合約(?:制|工|員工|職位|崗位|期)|合同(?:制|工)|短期合約|\d+\s*個月合約|"
+    r"(?<![a-z])(?:contract|fixed[\s-]term|temporary)\s+(?:position|role|basis|staff|job|post)|"
+    r"臨時(?:工|職位|員工|文員|崗位)|實習生|實習(?:計劃|職位|崗位|專項)|(?<![a-z])intern(?:ship)?s?(?![a-z])(?!\s+experience)|"
+    r"暑期工|暑期實習|summer\s+(?:job|intern)|freelance|自由職業|日薪",
+    re.I,
+)
+
+
+# 時薪的寫法。排除「現時薪金」「加班按實際時薪 1.2 倍」這類不是時薪工作的說法
+HOURLY = re.compile(
+    r"(?<![現際])時薪(?![^，,；;。\n]{0,8}倍)|"
+    r"(?:\$|mop|澳門元|澳幣)\s*\d+(?:\.\d+)?\s*元?\s*/\s*(?:小時|hr|hour)|"
+    r"\d+(?:\.\d+)?\s*元?\s*/\s*(?:小時|hr\b|hour)|每小時\s*(?:\$|mop)?\s*\d|per\s+hour|hourly\s+(?:rate|pay|wage)",
+    re.I,
+)
+
+
+def refine_type(ty, title="", company="", text="", sal=""):
+    """補判兼職：公司名有「兼職」（例如兼職仲介）、薪資以小時計、內文寫時薪。"""
+    ty = ty or job_type(title, (text or "")[:800])
+    part = "兼職" in (company or "")
+    m = re.search(r"([\d,.]+)\s*/小時$", sal or "")
+    if m:
+        v = num(m.group(1))
+        part = part or (v is not None and v <= 300)
+    if not part:
+        part = bool(HOURLY.search(" ".join(x for x in (title, (text or "")[:800]) if x)))
+    if not part or "兼職" in ty:
+        return ty
+    if ty == "全職":
+        return "全職/兼職"
+    return "兼職"
+
+
+def fix_unit(lo, hi, unit):
+    """有些網站把月薪誤標成時薪或日薪（例如 13,000/日），數字明顯是月薪時改當月薪。"""
+    unit = (unit or "").upper()
+    v = num(lo) or num(hi) or 0
+    if ("HOUR" in unit and v > 500) or ("DAY" in unit and v > 3000):
+        return "MONTH"
+    return unit
 
 
 def num(s):

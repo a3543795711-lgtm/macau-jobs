@@ -1,7 +1,7 @@
 """macauhr.com：有公開的資料介面，列表就附完整的要求內容，不用另外開詳細頁。"""
 import re
 
-from common import html_to_text, job_type, monthly, salary_text
+from common import fix_unit, html_to_text, job_type, monthly, salary_text
 
 NAME = "macauhr.com"
 DELAY = 2
@@ -29,7 +29,7 @@ def list_jobs(http):
         if not items:
             break
         for it in items:
-            unit = RATE.get(it.get("rateTypeName"), "")
+            unit = fix_unit(it.get("salaryFrom"), it.get("salaryTo"), RATE.get(it.get("rateTypeName"), ""))
             lo, hi = monthly(it.get("salaryFrom"), it.get("salaryTo"), unit) if unit in ("MONTH", "YEAR") else (None, None)
             if lo or hi:
                 sal = salary_text(lo, hi)

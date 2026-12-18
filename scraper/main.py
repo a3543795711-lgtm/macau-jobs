@@ -21,7 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
-from common import Http  # noqa: E402
+from common import Http, num, refine_type, salary_text  # noqa: E402
 from requirements import EDU_LEVELS, LANGS, parse, requirement_lines  # noqa: E402
 
 SITES = ["jobu", "macauhr", "sendcv", "macaujobfinder", "hellojobs", "jobwonders", "job853", "jobscall"]
@@ -125,7 +125,7 @@ def finalize(st, site, rec, day):
         "key": key,
         "first": first,
         "last": day,
-        "type": rec.get("type") or "",
+        "type": refine_type(rec.get("type"), rec.get("title"), rec.get("company"), text or rec.get("summary"), rec.get("sal_text")),
         "loc": rec.get("loc") or "",
         "sal": rec.get("sal_text") or "",
         "sm": rec.get("sal_lo"),
@@ -286,12 +286,46 @@ def cleanup(st, day):
             del st["pending"][uid]
 
 
+def reparse(st):
+    """規則改了之後，用已存的要求句子重新判斷現有招聘，不必重新抓。
+    存下來的只有部分要求句子，不是全文，也沒有網站欄位，所以只補上原本沒判斷出來的項目，
+    已經有的判斷不動。"""
+    changed = 0
+    for job in st["jobs"].values():
+        before = json.dumps(job, sort_keys=True, ensure_ascii=False)
+        # 誤標成時薪／日薪的月薪
+        m = re.match(r"MOP ([\d,]+)(?:–([\d,]+))?/(小時|日)$", job.get("sal") or "")
+        if m:
+            lo, hi = num(m.group(1)), num(m.group(2))
+            if (m.group(3) == "小時" and (lo or 0) > 500) or (m.group(3) == "日" and (lo or 0) > 3000):
+                job["sm"], job["sx"] = int(lo), (int(hi) if hi and hi >= lo else None)
+                job["sal"] = salary_text(job["sm"], job["sx"])
+        if not job.get("multi") and not job.get("nt") and job.get("q"):
+            old, new = job.get("req") or {}, parse(job["q"])
+            merged = dict(old)
+            for k, v in new.items():
+                # 原本誤判成「優先」、新規則判斷是硬性的（例如「…者優先【學歷要求】高等教育」黏在一起），改用新的
+                if k == "edu" and k in old and old[k][1] == 0 and v[1] == 1:
+                    merged[k] = v
+                merged.setdefault(k, v)
+            job["req"] = merged
+        # 這兩個網站的「其他」是從內文猜的，舊規則太寬鬆（international 會被當成實習），重新判斷
+        if job.get("site") in ("hello-jobs.com", "jobscall.me") and job.get("type") == "其他":
+            job["type"] = ""
+        job["type"] = refine_type(job.get("type"), job.get("title"), job.get("company"),
+                                  " ".join(x for x in (job.get("q"), job.get("sum")) if x), job.get("sal"))
+        if json.dumps(job, sort_keys=True, ensure_ascii=False) != before:
+            changed += 1
+    return changed
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sites", default=",".join(SITES))
     ap.add_argument("--max-details", type=int, default=None)
     ap.add_argument("--max-minutes", type=float, default=float(os.environ.get("MAX_MINUTES", 300)))
     ap.add_argument("--publish-only", action="store_true")
+    ap.add_argument("--reparse", action="store_true", help="用新規則重新判斷已存的招聘，然後發佈（不抓網站）")
     args = ap.parse_args()
 
     day = today()
@@ -302,7 +336,10 @@ def main():
         with lock:
             print(f"{datetime.now(MACAU).strftime('%H:%M:%S')} {msg}", flush=True)
 
-    if not args.publish_only:
+    if args.reparse:
+        print(f"重新判斷：{reparse(st)} 則有變動")
+        save_state(st)
+    elif not args.publish_only:
         threads = []
         for name in args.sites.split(","):
             name = name.strip()

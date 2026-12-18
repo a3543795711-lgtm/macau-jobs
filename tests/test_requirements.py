@@ -133,6 +133,61 @@ class Rules(unittest.TestCase):
     def test_professional_attitude_not_major(self):
         self.assertNotIn("major", parse("具專業精神及良好的酒店服務態度"))
 
+    def test_edu_more_wordings(self):
+        cases = {
+            "【學歷要求】高等教育,廣東話良好；普通話良好": [4, 1],
+            "初中教育,廣東話良好": [2, 1],
+            "學歷要求為中等及以上學歷": [3, 1],
+            "高等課程或等同學歷（資訊科技相關學科）": [4, 1],
+            "建築/土木工程或任何相關專業的學位": [5, 1],
+            "Bachelor's or above in Business Admin": [5, 1],
+            "【學歷要求】職業技術教育": [3, 1],
+            "持有博士學位": [7, 1],
+        }
+        for t, want in cases.items():
+            self.assertEqual(parse(t).get("edu"), want, t)
+
+    def test_bracket_heading_starts_new_clause(self):
+        r = parse("具備零售/銷售工作經驗者優先 【學歷要求】高等教育,廣東話良好 【經驗／技能】1年相關工作經驗")
+        self.assertEqual(r["edu"], [4, 1])
+        self.assertEqual(r["exp"], [1, 1])
+
+    def test_no_experience_required(self):
+        self.assertNotIn("exp", parse("土木或建築工程相關專業大學專科或以上學歷；不要求任何工作經驗"))
+        self.assertNotIn("exp", parse("持有澳門身份證；無需工作經驗"))
+
+    def test_edu_not_required(self):
+        for t in ["3.學歷要求: 豁免", "學歷及工作經驗不拘", "有意請親繕履歷、要求待遇、學歷證明及近照等",
+                  "歡迎將個人履歷、畢業證書及專業資格證書副本發送", "【學歷要求】不論學歷,廣東話良好"]:
+            self.assertNotIn("edu", parse(t), t)
+
+
+class JobType(unittest.TestCase):
+    def test_refine_type(self):
+        from common import job_type, refine_type
+        self.assertEqual(refine_type("", "宴會員", "兼職易"), "兼職")
+        self.assertEqual(refine_type("", "攝影助理", "某公司", "時薪 MOP 80"), "兼職")
+        self.assertEqual(refine_type("", "體操教練", "", "Salary: $300/hr"), "兼職")
+        self.assertEqual(refine_type("全職", "店員", "", "全職薪金：$18,000 / 兼職時薪：$53"), "全職/兼職")
+        self.assertEqual(refine_type("", "文員", "", "", "MOP 50–50/小時"), "兼職")
+        self.assertEqual(refine_type("", "ESPRIT 招聘", "", "全職薪金：$18,000 / 兼職時薪：$53"), "全職/兼職")
+        self.assertEqual(refine_type("全職", "經理", "", "請說明現時薪金及薪金要求"), "全職")
+        self.assertEqual(refine_type("", "跟單文員", "", "如需安排加班按實際時薪1.2倍計算"), "")
+        self.assertEqual(job_type("請說明現時薪金"), "")
+        self.assertEqual(job_type("Branch Manager", "comply with internal policies and international standards"), "")
+        self.assertEqual(job_type("Civil Engineer", "work with construction contractors"), "")
+        self.assertEqual(job_type("行政助理", "處理臨時專案或指派的職責"), "")
+        self.assertEqual(job_type("設計助理實習生"), "其他")
+        self.assertEqual(job_type("CONTRACTOR"), "其他")
+        self.assertEqual(job_type("Marketing Intern"), "其他")
+
+    def test_fix_unit(self):
+        from common import fix_unit
+        self.assertEqual(fix_unit("13000", None, "DAY"), "MONTH")
+        self.assertEqual(fix_unit("35000", None, "HOUR"), "MONTH")
+        self.assertEqual(fix_unit("60", "60", "HOUR"), "HOUR")
+        self.assertEqual(fix_unit("500", None, "DAY"), "DAY")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -69,7 +69,7 @@ def split_clauses(text):
     """把內文切成一句一句。中文逗號也切，但只剩「優先」之類的短句會併回上一句。"""
     text = text.replace("\r", "\n")
     # 換行、句號、分號、項目符號
-    raw = re.split(r"[\n。；;！!？?•●▪◆■★☆▶►]|(?<=[a-z\)])\.\s+(?=[A-Z])|\s(?=\d{1,2}[\.、)）]\s*\D)", text)
+    raw = re.split(r"[\n。；;！!？?•●▪◆■★☆▶►]|(?=【)|(?<=[a-z\)])\.\s+(?=[A-Z])|\s(?=\d{1,2}[\.、)）]\s*\D)", text)
     out = []
     for chunk in raw:
         pieces = []
@@ -90,24 +90,39 @@ def split_clauses(text):
 
 
 # ---- 學歷 ----
-EDU_CTX = re.compile(r"學歷|程度|或以上|以上學歷|畢業|學位|文憑|educat|degree|diploma|holder|graduat|qualification|university", re.I)
+EDU_CTX = re.compile(
+    r"學歷|程度|或以上|以上學歷|畢業|學位|文憑|educat|degree|diploma|holder|graduat|qualification|university|"
+    r"(?:小學|初中|高中|中等|高等|專上|職業技術|職業)教育|高等課程|學士|碩士|博士|本科|大專|bachelor",
+    re.I,
+)
 EDU_WORDS = [
     (7, re.compile(r"博士|ph\.?\s?d|doctoral|doctorate", re.I)),
     (6, re.compile(r"碩士|研究生|master", re.I)),
     (5, re.compile(r"學士|本科|大學(?:程度|學歷|畢業|學位|或以上|本科|生)|大學以上|(?<![a-z])degree(?!\s+of)|bachelor|university graduate", re.I)),
-    (4, re.compile(r"大專|副學士|高級文憑|高等專科|專科|文憑|(?<!high school )diploma|associate degree|tertiary", re.I)),
-    (3, re.compile(r"高中|中學|中專|中技|中六|中五|高三|high school|secondary|form\s?[56]|f\.?\s?[56](?!\d)", re.I)),
+    (4, re.compile(r"大專|副學士|高級文憑|高等專科|專科|文憑|高等教育|高等課程|專上教育|(?<!high school )diploma|associate degree|tertiary", re.I)),
+    (3, re.compile(r"高中|中學|中專|中技|中六|中五|高三|中等(?:教育|學歷|程度|及以上|或以上)|職業(?:技術)?教育|high school|secondary|form\s?[56]|f\.?\s?[56](?!\d)", re.I)),
     (2, re.compile(r"初中|中三|form\s?3|f\.?\s?3(?!\d)", re.I)),
     (1, re.compile(r"小學|primary", re.I)),
 ]
+EDU_NONE = re.compile(
+    r"學歷[^，,；;。\n]{0,8}不[限拘論]|不[限拘論]學歷|教育程度[:：]?\s*不限|學歷(?:要求)?[:：]?\s*豁免|"
+    r"no (?:specific |formal )?(?:education|degree) (?:is )?required",
+    re.I,
+)
+# 只寫「學位」沒寫哪一級：當作學士。學位證書、學歷證明是應徵要交的文件，不算要求
+BARE_DEGREE = re.compile(r"(?<!副學士)學位(?!證|課程)")
+DOCS = re.compile(r"(?:學歷|學位|畢業)證(?:明|書)")
 
 
 def _edu(cl):
-    if not EDU_CTX.search(cl) and not re.search(r"學歷|educat", cl, re.I):
+    if not EDU_CTX.search(cl):
         return None
-    if re.search(r"學歷不限|學歷不拘|不限學歷|教育程度[:：]?\s*不限", cl):
+    if EDU_NONE.search(cl):
         return 0
-    found = [lvl for lvl, rx in EDU_WORDS if rx.search(cl)]
+    c = DOCS.sub("", cl)
+    found = [lvl for lvl, rx in EDU_WORDS if rx.search(c)]
+    if not found and BARE_DEGREE.search(c):
+        found = [5]
     return min(found) if found else None
 
 
@@ -115,6 +130,7 @@ def _edu(cl):
 EXP_CTX = re.compile(r"經驗|經歷|年資|experience", re.I)
 EXP_NONE = re.compile(
     r"經驗不限|經驗不拘|不限經驗|不需經驗|無需經驗|毋須經驗|不需要經驗|無經驗|沒有經驗|零經驗|"
+    r"不要求(?:任何)?(?:相關)?(?:工作)?經驗|無需(?:任何)?(?:相關)?(?:工作)?經驗|"
     r"no (?:prior |previous |related |relevant )?(?:work )?experience|experience (?:is )?not required|without experience|"
     r"no related work experience",
     re.I,

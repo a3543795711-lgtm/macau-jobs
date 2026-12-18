@@ -124,3 +124,4 @@ details.panel > summary { cursor: pointer; list-style: revert; margin-bottom: 4p
 .toggle-q { font-size: 12.5px; border: none; padding: 0; color: var(--accent); background: none; }
 .q { font-size: 13px; color: #475467; background: #f8f9fb; border-radius: 6px; padding: 6px 8px; margin-top: 4px; }
 .banner[hidden] { display: none; }
+.field .sub { display: block; margin-top: 4px; font-size: 13px; color: #666; }

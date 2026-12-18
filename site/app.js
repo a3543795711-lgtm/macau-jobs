@@ -28,7 +28,7 @@
   const defaultStore = () => ({
     version: 1,
     updatedAt: nowIso(),
-    filters: { include: "", exclude: "", company: "", types: [], salary: "", sources: [] },
+    filters: { include: "", exclude: "", company: "", types: [], typeUnknown: true, salary: "", sources: [] },
     profile: { edu: "", exp: "", age: "", res: "", langOn: false, langs: [], majorOn: false, majors: [], certOn: false, certs: [] },
     fav: {},
     applied: {},
@@ -239,9 +239,11 @@
     const comp = words(f.company);
     const c = (j.c || "").toLowerCase();
     if (comp.length && c && comp.some((w) => c.includes(w))) return false;
-    if (f.types.length && j.ty) {
-      const jt = j.ty.split("/");
-      if (!jt.some((t) => f.types.includes(t))) return false;
+    if (f.types.length) {
+      if (j.ty) {
+        const jt = j.ty.split("/");
+        if (!jt.some((t) => f.types.includes(t))) return false;
+      } else if (f.typeUnknown === false) return false;
     }
     const min = +f.salary || 0;
     const pay = j.sx || j.sm;
@@ -460,6 +462,7 @@
     $("p-cert-on").checked = p.certOn;
     const setChecks = (id, arr) => $(id).querySelectorAll("input").forEach((i) => (i.checked = arr.includes(i.value)));
     setChecks("f-types", f.types);
+    $("f-type-unknown").checked = f.typeUnknown !== false;
     setChecks("f-sources", f.sources);
     setChecks("p-langs", p.langs);
     setChecks("p-majors", p.majors);
@@ -479,6 +482,7 @@
     f.salary = $("f-salary").value;
     const got = (id) => [...$(id).querySelectorAll("input:checked")].map((i) => i.value);
     f.types = got("f-types");
+    f.typeUnknown = $("f-type-unknown").checked;
     f.sources = got("f-sources");
     p.edu = $("p-edu").value;
     p.exp = $("p-exp").value;

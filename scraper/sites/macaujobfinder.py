@@ -2,7 +2,7 @@
 import json
 import re
 
-from common import clean, html_to_text, job_type, monthly, salary_text
+from common import clean, fix_unit, html_to_text, job_type, monthly, salary_text
 
 NAME = "macaujobfinder.com"
 DELAY = 2
@@ -45,7 +45,7 @@ def detail(http, job):
     m = re.search(r"地區\s*</[^>]+>\s*<[^>]+>\s*([^<]{2,10})<", html)
     job["loc"] = clean(m.group(1)) if m else loc
     sal = (data.get("baseSalary") or {}).get("value") or {}
-    unit = (sal.get("unitText") or "").upper()
+    unit = fix_unit(sal.get("minValue"), sal.get("maxValue"), (sal.get("unitText") or "").upper())
     lo, hi = monthly(sal.get("minValue"), sal.get("maxValue"), unit) if unit in ("MONTH", "YEAR") else (None, None)
     job["sal_lo"], job["sal_hi"] = lo, hi
     if lo or hi:

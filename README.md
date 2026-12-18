@@ -61,6 +61,14 @@ python -m unittest discover -s tests
 python scraper/main.py --sites jobu,macauhr --max-details 20
 ```
 
+改了判斷規則（例如 `scraper/requirements.py`）之後，可以用已存的資料重新判斷，不必重新抓網站：
+
+```bash
+python scraper/main.py --reparse
+```
+
+已存的只有部分要求句子，所以這個指令只會補上原本沒判斷出來的項目，已經判斷過的大多不動。
+
 ```bash
 cd site && python -m http.server 8000
 ```
