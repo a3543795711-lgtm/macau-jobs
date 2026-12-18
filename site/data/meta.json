@@ -1,8 +1,57 @@
 {
- "updated": "2026-12-18 13:19",
+ "updated": "2026-12-18 17:44",
  "today": "2026-12-18",
- "count": 0,
- "sources": [],
+ "count": 5405,
+ "sources": [
+  {
+   "name": "hello-jobs.com",
+   "ok": "2026-12-18",
+   "listed": 2579,
+   "error": null
+  },
+  {
+   "name": "job853.com",
+   "ok": null,
+   "listed": null,
+   "error": "2026-12-18 列表失敗：HTTPSConnectionPool(host='www.job853.com', port=443): Read timed out. (read timeout=30)"
+  },
+  {
+   "name": "jobscall.me",
+   "ok": "2026-12-18",
+   "listed": 322,
+   "error": null
+  },
+  {
+   "name": "jobu.pro",
+   "ok": "2026-12-18",
+   "listed": 1125,
+   "error": null
+  },
+  {
+   "name": "jobwonders.com",
+   "ok": "2026-12-18",
+   "listed": 624,
+   "error": null
+  },
+  {
+   "name": "macauhr.com",
+   "ok": "2026-12-18",
+   "listed": 1242,
+   "error": null
+  },
+  {
+   "name": "macaujobfinder.com",
+   "ok": "2026-12-18",
+   "listed": 378,
+   "error": null
+  },
+  {
+   "name": "sendcv.me",
+   "ok": "2026-12-18",
+   "listed": 247,
+   "error": null
+  }
+ ],
  "certs": [
   "駕駛執照（輕型汽車）",
   "重型汽車駕駛執照",
