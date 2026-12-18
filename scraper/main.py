@@ -308,6 +308,13 @@ def reparse(st):
                 if k == "edu" and k in old and old[k][1] == 0 and v[1] == 1:
                     merged[k] = v
                 merged.setdefault(k, v)
+            # 鬆審查用的標記：主修要求寬不寬、經驗是否沒寫年數。
+            # 已存句子可能不完整，只在新判斷涵蓋原本所有硬性主修時才標「寬」
+            hard_majors = {m for m, h in (old.get("major") or {}).items() if h}
+            if new.get("mb") and hard_majors and hard_majors <= set(new.get("major") or {}):
+                merged["mb"] = 1
+            if old.get("exp") and new.get("exp") == old["exp"][:2] + [1]:
+                merged["exp"] = new["exp"]
             job["req"] = merged
         # 這兩個網站的「其他」是從內文猜的，舊規則太寬鬆（international 會被當成實習），重新判斷
         if job.get("site") in ("hello-jobs.com", "jobscall.me") and job.get("type") == "其他":

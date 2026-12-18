@@ -29,7 +29,7 @@
     version: 1,
     updatedAt: nowIso(),
     filters: { include: "", exclude: "", company: "", types: [], typeUnknown: true, salary: "", sources: [] },
-    profile: { edu: "", exp: "", age: "", res: "", langOn: false, langs: [], majorOn: false, majors: [], certOn: false, certs: [] },
+    profile: { mode: "strict", edu: "", exp: "", age: "", res: "", langOn: false, langs: [], majorOn: false, majors: [], certOn: false, certs: [] },
     fav: {},
     applied: {},
     visit: { lastDay: null, prevDay: null },
@@ -252,27 +252,33 @@
     return true;
   }
 
-  // 回傳不符合的門檻（空陣列＝符合）
+  // 回傳不符合的門檻（空陣列＝符合）。每一項 {t: 說明, relax: 鬆審查是否放行}
   function profileReasons(j) {
     const p = store.profile;
     const r = j.r;
     const out = [];
     if (!r) return out;
-    if (p.edu && r.edu && r.edu[1] === 1 && +p.edu < r.edu[0]) out.push(`學歷要求${EDU[r.edu[0]]}或以上`);
-    if (p.exp !== "" && p.exp != null && r.exp && r.exp[1] === 1 && +p.exp < r.exp[0]) out.push(`要求 ${r.exp[0]} 年以上經驗`);
-    if (p.age !== "" && p.age != null && r.age && r.age[2] === 1 && (+p.age < r.age[0] || +p.age > r.age[1])) out.push(`年齡要求 ${ageText(r.age)}`);
-    if (p.res === "no" && r.res === 1) out.push("須持澳門居民身份證");
+    const add = (t, relax = false) => out.push({ t, relax });
+    if (p.edu && r.edu && r.edu[1] === 1 && +p.edu < r.edu[0]) add(`學歷要求${EDU[r.edu[0]]}或以上`);
+    if (p.exp !== "" && p.exp != null && r.exp && r.exp[1] === 1 && +p.exp < r.exp[0]) {
+      // 只寫「具相關經驗」沒寫年數，或只差 1 年：鬆審查放行
+      if (r.exp[2] === 1) add("要求具相關經驗（沒寫年數）", true);
+      else add(`要求 ${r.exp[0]} 年以上經驗`, +p.exp >= r.exp[0] - 1);
+    }
+    if (p.age !== "" && p.age != null && r.age && r.age[2] === 1 && (+p.age < r.age[0] || +p.age > r.age[1])) add(`年齡要求 ${ageText(r.age)}`);
+    if (p.res === "no" && r.res === 1) add("須持澳門居民身份證");
     if (p.langOn && r.lang) {
       const miss = Object.entries(r.lang).filter(([l, h]) => h === 1 && !p.langs.includes(l)).map(([l]) => l);
-      if (miss.length) out.push("要求語言：" + miss.join("、"));
+      if (miss.length) add("要求語言：" + miss.join("、"));
     }
     if (p.certOn && r.cert) {
       const miss = Object.entries(r.cert).filter(([c, h]) => h === 1 && !p.certs.includes(c)).map(([c]) => c);
-      if (miss.length) out.push("要求證照：" + miss.join("、"));
+      if (miss.length) add("要求證照：" + miss.join("、"));
     }
     if (p.majorOn && r.major) {
       const hard = Object.entries(r.major).filter(([, h]) => h === 1).map(([m]) => m);
-      if (hard.length && !hard.some((m) => p.majors.includes(m))) out.push("要求科系：" + hard.join("／"));
+      // 列了好幾個科系或寫「或相關學科」（mb）：鬆審查放行
+      if (hard.length && !hard.some((m) => p.majors.includes(m))) add("要求科系：" + hard.join("／"), r.mb === 1);
     }
     return out;
   }
@@ -329,20 +335,25 @@
   function render() {
     if (!META) return;
     const since = sinceDate();
+    const mode = store.profile.mode || "strict";
     const pass = [];
     const hidden = [];
     for (const j of JOBS) {
       if (!filterReasons(j)) continue;
       const why = profileReasons(j);
-      if (why.length) hidden.push([j, why]); else pass.push(j);
+      const hard = mode === "strict" ? why : why.filter((w) => !w.relax);
+      const soft = mode === "strict" ? [] : why.filter((w) => w.relax);
+      if (hard.length) hidden.push([j, hard.map((w) => w.t)]);
+      else if (mode === "diff" && !soft.length) continue; // 嚴審查也會出現的，不在「鬆減嚴」裡
+      else pass.push([j, null, soft.map((w) => w.t)]);
     }
     const inRange = (j) => j.d >= since;
-    const newList = pass.filter(inRange);
+    const newList = pass.filter(([j]) => inRange(j));
     const hiddenList = hidden.filter(([j]) => inRange(j));
 
     // 每日數量（套用篩選後）
     const counts = {};
-    for (const j of pass) counts[j.d] = (counts[j.d] || 0) + 1;
+    for (const [j] of pass) counts[j.d] = (counts[j.d] || 0) + 1;
     const days = Object.keys(counts).sort().reverse().slice(0, 21);
     $("day-counts").innerHTML = days.map((d) => `<button data-day="${d}" class="${d === since ? "active" : ""}"><span>${fmtDate(d)}${d === META.today ? "（最新）" : ""}</span><span class="n">${counts[d]} 則</span></button>`).join("");
 
@@ -359,8 +370,10 @@
     let items;
     let note = "";
     if (tab === "new") {
-      items = newList.map((j) => [j, null]);
-      note = `${fmtDate(since)}起新增、符合條件的招聘共 ${newList.length} 則。`;
+      items = newList;
+      note = mode === "diff"
+        ? `${fmtDate(since)}起新增、鬆審查才會出現（嚴審查會被篩掉）的招聘共 ${newList.length} 則。`
+        : `${fmtDate(since)}起新增、符合條件的招聘共 ${newList.length} 則（${mode === "loose" ? "鬆審查" : "嚴審查"}）。`;
       if (!newList.length && since > (META.today || "")) note = "上次打開之後還沒有新的招聘。可以按左邊「最新一天」看最近一次更新的內容。";
     } else if (tab === "hidden") {
       items = hiddenList;
@@ -373,7 +386,7 @@
     if (!JOBS.length) note = "還沒有招聘資料。第一次自動更新完成後（可能要幾個小時），重新整理這個網頁就會出現。";
     $("list-note").textContent = note;
     const page = items.slice(0, shown);
-    $("list").innerHTML = page.length ? page.map(([j, why]) => card(j, why)).join("") : '<div class="empty">沒有符合的招聘</div>';
+    $("list").innerHTML = page.length ? page.map(([j, why, soft]) => card(j, why, soft)).join("") : '<div class="empty">沒有符合的招聘</div>';
     $("more").hidden = items.length <= shown;
     $("more").textContent = `顯示更多（還有 ${items.length - shown} 則）`;
   }
@@ -382,12 +395,13 @@
     return { k: s.k, t: s.t, c: s.c, d: s.d, src: s.u ? [[s.site || "原網站", s.u]] : [], gone: true };
   }
 
-  function card(j, why) {
+  function card(j, why, soft) {
     const fav = store.fav[j.k];
     const app = store.applied[j.k];
     const { hard, pref } = reqChips(j);
     const chips = [];
     if (why) why.forEach((w) => chips.push(`<span class="chip reason">不符：${esc(w)}</span>`));
+    if (soft) soft.forEach((w) => chips.push(`<span class="chip note">鬆審查放行：${esc(w)}</span>`));
     hard.forEach((h) => chips.push(`<span class="chip">${esc(h)}</span>`));
     pref.forEach((p) => chips.push(`<span class="chip pref">優先：${esc(p)}</span>`));
     if (j.w) chips.push(`<span class="chip reason">⚠ ${esc(j.w)}</span>`);
@@ -454,6 +468,7 @@
     $("f-company").value = f.company;
     $("f-salary").value = f.salary;
     $("p-edu").value = p.edu;
+    document.querySelectorAll('input[name="p-mode"]').forEach((i) => (i.checked = i.value === (p.mode || "strict")));
     $("p-exp").value = p.exp;
     $("p-age").value = p.age;
     $("p-res").value = p.res;
@@ -485,6 +500,7 @@
     f.typeUnknown = $("f-type-unknown").checked;
     f.sources = got("f-sources");
     p.edu = $("p-edu").value;
+    p.mode = (document.querySelector('input[name="p-mode"]:checked') || {}).value || "strict";
     p.exp = $("p-exp").value;
     p.age = $("p-age").value;
     p.res = $("p-res").value;

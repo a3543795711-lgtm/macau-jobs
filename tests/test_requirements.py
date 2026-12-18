@@ -81,7 +81,7 @@ class Rules(unittest.TestCase):
     def test_experience_variants(self):
         self.assertEqual(parse("具三年或以上相關工作經驗")["exp"], [3, 1])
         self.assertEqual(parse("有相關經驗者優先")["exp"], [1, 0])
-        self.assertEqual(parse("具相關經驗")["exp"], [1, 1])
+        self.assertEqual(parse("具相關經驗")["exp"], [1, 1, 1])   # 沒寫年數：嚴審查算 1 年，第三個值標記鬆審查不篩
         self.assertNotIn("exp", parse("經驗不拘，歡迎新人"))
         self.assertNotIn("exp", parse("3年合約，薪金面議"))
 
@@ -155,6 +155,17 @@ class Rules(unittest.TestCase):
     def test_no_experience_required(self):
         self.assertNotIn("exp", parse("土木或建築工程相關專業大學專科或以上學歷；不要求任何工作經驗"))
         self.assertNotIn("exp", parse("持有澳門身份證；無需工作經驗"))
+
+    def test_major_breadth(self):
+        r = parse("大學畢業，主修資訊科技/數學/統計/財務/工商管理")
+        self.assertEqual(r.get("mb"), 1)
+        r = parse("具有金融學、管理學、經濟學或相關學科的博士學位（或即將完成博士學位）")
+        self.assertEqual(r.get("mb"), 1)
+        self.assertEqual(r["edu"], [7, 1])           # 博士：鬆審查也要篩
+        self.assertEqual(parse("會計或相關專業").get("mb"), 1)
+        self.assertEqual(parse("Degree in Accounting or related discipline").get("mb"), 1)
+        self.assertNotIn("mb", parse("須為會計系畢業"))
+        self.assertNotIn("mb", parse("Degree in Accounting"))
 
     def test_edu_not_required(self):
         for t in ["3.學歷要求: 豁免", "學歷及工作經驗不拘", "有意請親繕履歷、要求待遇、學歷證明及近照等",

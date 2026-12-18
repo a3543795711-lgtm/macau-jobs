@@ -181,6 +181,12 @@ MAJOR_CTX = re.compile(
     r"degree (?:holder )?in|bachelor'?s? (?:degree )?in|diploma in|master'?s? (?:degree )?in|major(?:ing)? in|discipline|field of|graduated? (?:from|in)|qualification in|holder in",
     re.I,
 )
+# 主修寫得很寬：「或相關學科」「任何學科」「related discipline」之類。鬆審查不篩這種
+MAJOR_BROAD = re.compile(
+    r"相關(?:學科|專業|科目|科系|學系|領域|範疇|學位)|或同等|或等同|任何(?:學科|專業|科目|範疇)|不限(?:專業|科系|學科)|"
+    r"related (?:field|discipline|subject|area|major)s?|relevant (?:field|discipline|subject|area)s?|any (?:field|discipline|subject)|or equivalent|similar",
+    re.I,
+)
 
 
 def _langs(cl):
@@ -269,6 +275,7 @@ def parse(text, fields=None):
     edu_hard, edu_pref = [], []
     exp_hard, exp_pref = [], []
     lang, cert, major = {}, {}, {}
+    major_narrow = False
     res = None
     age = None
 
@@ -308,11 +315,16 @@ def parse(text, fields=None):
 
         if MAJOR_CTX.search(cl):
             rest = cl
+            found = []
             for name, rx in MAJORS:
                 if rx.search(rest):
                     _merge_flag(major, name, hard)
+                    found.append(name)
                     # 已經算過的字拿掉，例如「軟件工程」算資訊科技後，不再算成「工程（其他）」
                     rest = rx.sub(" ", rest)
+            # 硬性的主修要求只要有一句是「窄」的（只列一個科系、沒寫或相關），鬆審查也照樣篩
+            if found and hard and not (len(found) >= 2 or MAJOR_BROAD.search(cl)):
+                major_narrow = True
 
     # 「工程（其他）」只在沒有更細的工程科系時才保留
     if "工程（其他）" in major and any(k in major for k in ("土木工程", "機械工程", "電機／電子工程")):
@@ -332,11 +344,13 @@ def parse(text, fields=None):
             return explicit
         return [1 if x == -1 else x for x in lst]
 
+    # 只寫「具相關經驗」沒寫年數：嚴審查算 1 年，鬆審查不篩（第三個值 1 表示這種情況）
+    exp_generic = bool(exp_hard) and not any(x > 0 for x in exp_hard) and -1 in exp_hard
     exp_hard, exp_pref = _pick(exp_hard), _pick(exp_pref)
     if exp_hard and not grads_ok:
         yrs = min(exp_hard)
         if yrs > 0:
-            out["exp"] = [yrs, 1]
+            out["exp"] = [yrs, 1, 1] if exp_generic else [yrs, 1]
     elif exp_hard and grads_ok and min(exp_hard) > 0:
         out["exp"] = [min(exp_hard), 0]
     elif exp_pref and min(exp_pref) > 0:
@@ -354,6 +368,9 @@ def parse(text, fields=None):
         out["cert"] = cert
     if major:
         out["major"] = major
+        # mb＝1：硬性主修要求都是寬的（列了好幾個科系或寫了「或相關」），鬆審查不篩
+        if any(major.values()) and not major_narrow:
+            out["mb"] = 1
     return out
 
 

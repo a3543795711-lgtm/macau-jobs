@@ -63,6 +63,14 @@
     <details class="panel" open>
       <summary><h2>我的條件</h2></summary>
       <p class="hint">招聘寫了硬性門檻而你不符合，就會被篩掉；寫「優先」的照樣顯示。沒填的項目不篩。</p>
+      <div class="field">審查方式
+        <div class="checks" id="p-mode">
+          <label><input type="radio" name="p-mode" value="strict" checked> 嚴審查</label>
+          <label><input type="radio" name="p-mode" value="loose"> 鬆審查</label>
+          <label><input type="radio" name="p-mode" value="diff"> 只看鬆減嚴</label>
+        </div>
+        <span class="sub">鬆審查放行：科系列了好幾個或寫「或相關學科」、只寫「具相關經驗」沒寫年數、經驗只差 1 年。學歷、身份證、年齡、證照、語言照樣篩。「只看鬆減嚴」＝鬆審查會出現、嚴審查會被篩掉的招聘。</span>
+      </div>
       <label class="field">最高學歷
         <select id="p-edu"><option value="">（不篩）</option></select>
       </label>
