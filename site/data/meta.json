@@ -1,54 +1,54 @@
 {
- "updated": "2026-12-21 09:42",
- "today": "2026-12-21",
- "count": 7192,
+ "updated": "2026-12-22 07:58",
+ "today": "2026-12-22",
+ "count": 7220,
  "sources": [
   {
    "name": "hello-jobs.com",
-   "ok": "2026-12-21",
-   "listed": 2572,
+   "ok": "2026-12-22",
+   "listed": 2570,
    "error": null
   },
   {
    "name": "job853.com",
-   "ok": "2026-12-21",
-   "listed": 1842,
+   "ok": "2026-12-22",
+   "listed": 1844,
    "error": null
   },
   {
    "name": "jobscall.me",
-   "ok": "2026-12-21",
+   "ok": "2026-12-22",
    "listed": 322,
    "error": null
   },
   {
    "name": "jobu.pro",
-   "ok": "2026-12-21",
-   "listed": 1124,
+   "ok": "2026-12-22",
+   "listed": 1132,
    "error": null
   },
   {
    "name": "jobwonders.com",
-   "ok": "2026-12-21",
+   "ok": "2026-12-22",
    "listed": 630,
    "error": null
   },
   {
    "name": "macauhr.com",
-   "ok": "2026-12-21",
+   "ok": "2026-12-22",
    "listed": 1242,
    "error": null
   },
   {
    "name": "macaujobfinder.com",
-   "ok": "2026-12-21",
+   "ok": "2026-12-22",
    "listed": 378,
    "error": null
   },
   {
    "name": "sendcv.me",
-   "ok": "2026-12-21",
-   "listed": 221,
+   "ok": "2026-12-22",
+   "listed": 222,
    "error": null
   }
  ],
