@@ -138,3 +138,24 @@ details.panel > summary { cursor: pointer; list-style: revert; margin-bottom: 4p
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #222; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.25); z-index: 50; }
 .toast[hidden] { display: none; }
 .toast button { margin-left: 10px; background: #fff; color: #222; border: 0; padding: 3px 10px; border-radius: 4px; cursor: pointer; }
+.seg { display: flex; border: 1px solid var(--line, #d0d5dd); border-radius: 8px; overflow: hidden; margin-bottom: 10px; }
+.seg button { flex: 1; border: 0; border-radius: 0; padding: 6px 4px; font-size: 13px; background: #fff; }
+.seg button + button { border-left: 1px solid var(--line, #d0d5dd); }
+.seg button.active { background: var(--accent); color: #fff; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.cal-head button { border: 0; background: none; font-size: 20px; padding: 0 10px; cursor: pointer; }
+.cal-head button:disabled { opacity: .25; cursor: default; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-grid .wd { text-align: center; font-size: 12px; color: var(--muted); padding: 2px 0; }
+.cal-grid .day { display: flex; flex-direction: column; align-items: center; border: 0; border-radius: 6px; padding: 3px 0 2px; background: none; cursor: pointer; line-height: 1.15; }
+.cal-grid .day .dn { font-size: 13.5px; }
+.cal-grid .day .cn { font-size: 11px; color: var(--accent); min-height: 12px; }
+.cal-grid .day.zero .cn { color: #c0c4cc; }
+.cal-grid .day.future { opacity: .35; cursor: default; }
+.cal-grid .day:hover:not(:disabled) { background: #eef2f8; }
+.cal-grid .day.inrange { background: var(--accent-soft); border-radius: 0; }
+.cal-grid .day.start { border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+.cal-grid .day.end { border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
+.cal-grid .day.start, .cal-grid .day.end { background: var(--accent); }
+.cal-grid .day.start .dn, .cal-grid .day.end .dn, .cal-grid .day.start .cn, .cal-grid .day.end .cn { color: #fff; }
+.cal-grid .day.latest .dn { font-weight: 700; text-decoration: underline; }

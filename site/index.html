@@ -21,10 +21,19 @@
   <aside class="side">
     <section class="panel">
       <h2>日期</h2>
-      <div class="row">
-        <label for="since">顯示從</label>
-        <input type="date" id="since">
-        <span>起新增的招聘</span>
+      <div class="seg" id="date-mode">
+        <button data-mode="since">從某天起</button>
+        <button data-mode="day">只看某一天</button>
+        <button data-mode="range">某天到某天</button>
+      </div>
+      <div class="cal">
+        <div class="cal-head">
+          <button id="cal-prev" aria-label="上個月">‹</button>
+          <b id="cal-title"></b>
+          <button id="cal-next" aria-label="下個月">›</button>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <p class="hint" id="cal-hint"></p>
       </div>
       <div class="quick">
         <button data-since="last">上次打開之後</button>
@@ -32,7 +41,6 @@
         <button data-since="7">最近 7 天</button>
         <button data-since="all">全部</button>
       </div>
-      <div id="day-counts" class="day-counts"></div>
     </section>
 
     <details class="panel" open>

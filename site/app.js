@@ -38,7 +38,10 @@
     applied: {},
     visit: { lastDay: null, prevDay: null },
     since: null,
-    day: null, // 按了左邊某一天：只顯示那一天新增的
+    dateMode: "since", // since：從某天起；day：只看某一天；range：某天到某天
+    day: null,
+    rangeFrom: null,
+    rangeTo: null,
     lastBackup: null,
   });
 
@@ -314,6 +317,55 @@
   }
 
   // ---------- 日期 ----------
+  let calMonth = null; // 日曆顯示的月份 YYYY-MM
+
+  // 目前選的日期範圍 [from, to]（含頭尾）
+  function dateRange() {
+    const today = (META && META.today) || "";
+    const m = store.dateMode || "since";
+    if (m === "day" && store.day) return [store.day, store.day];
+    if (m === "range" && store.rangeFrom) return [store.rangeFrom, store.rangeTo || store.rangeFrom];
+    return [sinceDate(), today > sinceDate() ? today : sinceDate()];
+  }
+
+  function dateText() {
+    const m = store.dateMode || "since";
+    const [a, b] = dateRange();
+    if (m === "day") return `只看${fmtDate(a)}新增`;
+    if (m === "range") return store.rangeTo ? `${fmtDate(a)}到${fmtDate(b)}新增` : `${fmtDate(a)}新增（請再點結束日）`;
+    return `${fmtDate(a)}起新增`;
+  }
+
+  function renderCalendar(counts) {
+    const today = META.today;
+    const [a, b] = dateRange();
+    if (!calMonth) calMonth = (b || today).slice(0, 7);
+    const [y, mo] = calMonth.split("-").map(Number);
+    const first = new Date(Date.UTC(y, mo - 1, 1)).getUTCDay();
+    const nDays = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+    const m = store.dateMode || "since";
+    document.querySelectorAll("#date-mode button").forEach((x) => x.classList.toggle("active", x.dataset.mode === m));
+    $("cal-title").textContent = `${y} 年 ${mo} 月`;
+    $("cal-next").disabled = calMonth >= today.slice(0, 7);
+    let html = ["日", "一", "二", "三", "四", "五", "六"].map((w) => `<div class="wd">${w}</div>`).join("");
+    for (let i = 0; i < first; i++) html += "<div></div>";
+    for (let dd = 1; dd <= nDays; dd++) {
+      const d = `${calMonth}-${String(dd).padStart(2, "0")}`;
+      const n = counts[d] || 0;
+      const cls = ["day"];
+      if (d > today) cls.push("future");
+      if (!n) cls.push("zero");
+      if (d >= a && d <= b) cls.push("inrange");
+      if (d === a) cls.push("start");
+      if (d === b) cls.push("end");
+      if (d === today) cls.push("latest");
+      html += `<button class="${cls.join(" ")}" data-cal="${d}" ${d > today ? "disabled" : ""}><span class="dn">${dd}</span><span class="cn">${d > today ? "" : n}</span></button>`;
+    }
+    $("cal-grid").innerHTML = html;
+    const hint = { since: "點一個日期：顯示從那天到最新一天新增的招聘。", day: "點一個日期：只顯示那一天新增的招聘。", range: store.rangeFrom && !store.rangeTo ? "請點結束日。" : "先點開始日，再點結束日。" };
+    $("cal-hint").textContent = hint[m];
+  }
+
   function sinceDate() {
     return store.since || (META && META.today) || "";
   }
@@ -330,8 +382,8 @@
     else if (kind === "today") store.since = latest;
     else if (kind === "all") store.since = days[0] || latest;
     else store.since = addDays(latest, -(+kind - 1));
-    $("since").value = store.since;
-    store.day = null;
+    store.dateMode = "since";
+    calMonth = store.since.slice(0, 7);
     page = 0;
     save(false);
     render();
@@ -355,16 +407,15 @@
       else if (mode === "diff" && !soft.length) continue; // 嚴審查也會出現的，不在「鬆減嚴」裡
       else pass.push([j, null, soft.map((w) => w.t)]);
     }
-    const day = store.day;
-    const inRange = day ? (j) => j.d === day : (j) => j.d >= since;
+    const [from, to] = dateRange();
+    const inRange = (j) => j.d >= from && j.d <= to;
     const newList = pass.filter(([j]) => inRange(j));
     const hiddenList = hidden.filter(([j]) => inRange(j));
 
     // 每日數量（套用篩選後）
     const counts = {};
     for (const [j] of pass) counts[j.d] = (counts[j.d] || 0) + 1;
-    const days = Object.keys(counts).sort().reverse().slice(0, 21);
-    $("day-counts").innerHTML = days.map((d) => `<button data-day="${d}" class="${day ? (d === day ? "active" : "") : (d >= since ? "inrange" : "")}"><span>${fmtDate(d)}${d === META.today ? "（最新）" : ""}</span><span class="n">${counts[d]} 則</span></button>`).join("");
+    renderCalendar(counts);
 
     const favs = Object.values(store.fav).sort((a, b) => (b.added || "").localeCompare(a.added || ""));
     const apps = Object.values(store.applied).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
@@ -382,15 +433,14 @@
     let note = "";
     if (tab === "new") {
       items = newList;
-      const when = day ? `只顯示${fmtDate(day)}新增` : `${fmtDate(since)}起新增`;
+      const when = dateText();
       note = mode === "diff"
         ? `${when}、鬆審查才會出現（嚴審查會被篩掉）的招聘共 ${newList.length} 則。`
         : `${when}、符合條件的招聘共 ${newList.length} 則（${mode === "loose" ? "鬆審查" : "嚴審查"}）。`;
-      if (day) note += "再按一次同一天，或用上面的日期和按鈕，可以回到「從某天起」的顯示。";
-      if (!day && !newList.length && since > (META.today || "")) note = "上次打開之後還沒有新的招聘。可以按左邊「最新一天」看最近一次更新的內容。";
+      if ((store.dateMode || "since") === "since" && !newList.length && since > (META.today || "")) note = "上次打開之後還沒有新的招聘。可以按左邊「最新一天」看最近一次更新的內容。";
     } else if (tab === "hidden") {
       items = hiddenList;
-      note = `這些招聘有你不符合的硬性門檻（${day ? `只看${fmtDate(day)}` : `${fmtDate(since)}起`}，共 ${hiddenList.length} 則）。如果發現判斷錯誤，可以直接點進原網站確認。`;
+      note = `這些招聘有你不符合的硬性門檻（${dateText()}，共 ${hiddenList.length} 則）。如果發現判斷錯誤，可以直接點進原網站確認。`;
     } else if (tab === "nofit") {
       items = nofitList.map((j) => [j, null]);
       note = `標為不適配的招聘共 ${nofitList.length} 則，不管選哪個日期都不會出現在「招聘」。按「移回」可以放回去。`;
@@ -531,7 +581,6 @@
     $("p-langs").classList.toggle("disabled", !p.langOn);
     $("p-majors").classList.toggle("disabled", !p.majorOn);
     $("p-certs").classList.toggle("disabled", !p.certOn);
-    $("since").value = sinceDate();
   }
 
   function readForm() {
@@ -565,15 +614,37 @@
 
   function bind() {
     document.querySelector(".side").addEventListener("input", (e) => {
-      if (e.target.id === "since" || e.target.id === "import") return;
+      if (e.target.id === "import") return;
       onFormChange();
     });
-    $("since").addEventListener("change", () => { store.since = $("since").value; store.day = null; page = 0; save(false); render(); });
-    document.querySelectorAll(".quick button").forEach((b) => (b.onclick = () => setSince(b.dataset.since)));
-    $("day-counts").addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-day]");
-      if (b) { store.day = store.day === b.dataset.day ? null : b.dataset.day; page = 0; save(false); render(); }
+    $("date-mode").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-mode]");
+      if (!b) return;
+      const [a, z] = dateRange();
+      const m = b.dataset.mode;
+      if (m === store.dateMode) return;
+      // 換模式時沿用目前選的日子
+      if (m === "since") store.since = a;
+      if (m === "day") store.day = a;
+      if (m === "range") { store.rangeFrom = a; store.rangeTo = z; }
+      store.dateMode = m;
+      page = 0; save(false); render();
     });
+    $("cal-prev").onclick = () => { const [y, m] = calMonth.split("-").map(Number); calMonth = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`; render(); };
+    $("cal-next").onclick = () => { const [y, m] = calMonth.split("-").map(Number); calMonth = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`; render(); };
+    $("cal-grid").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-cal]");
+      if (!b || b.disabled) return;
+      const d = b.dataset.cal;
+      const m = store.dateMode || "since";
+      if (m === "since") store.since = d;
+      else if (m === "day") store.day = d;
+      else if (!store.rangeFrom || store.rangeTo) { store.rangeFrom = d; store.rangeTo = null; }
+      else if (d < store.rangeFrom) { store.rangeTo = store.rangeFrom; store.rangeFrom = d; }
+      else store.rangeTo = d;
+      page = 0; save(false); render();
+    });
+    document.querySelectorAll(".quick button").forEach((b) => (b.onclick = () => setSince(b.dataset.since)));
     $("tabs").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-tab]");
       if (b) { tab = b.dataset.tab; page = 0; render(); window.scrollTo({ top: 0 }); }
@@ -666,7 +737,7 @@
       store.visit.prevDay = store.visit.lastDay;
       store.visit.lastDay = META.today;
       store.since = defaultSince() || META.today;
-      store.day = null;
+      store.dateMode = "since";
       save(false);
     }
     buildForm();
