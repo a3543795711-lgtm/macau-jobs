@@ -38,6 +38,7 @@
     applied: {},
     visit: { lastDay: null, prevDay: null },
     since: null,
+    day: null, // 按了左邊某一天：只顯示那一天新增的
     lastBackup: null,
   });
 
@@ -330,6 +331,7 @@
     else if (kind === "all") store.since = days[0] || latest;
     else store.since = addDays(latest, -(+kind - 1));
     $("since").value = store.since;
+    store.day = null;
     page = 0;
     save(false);
     render();
@@ -353,7 +355,8 @@
       else if (mode === "diff" && !soft.length) continue; // 嚴審查也會出現的，不在「鬆減嚴」裡
       else pass.push([j, null, soft.map((w) => w.t)]);
     }
-    const inRange = (j) => j.d >= since;
+    const day = store.day;
+    const inRange = day ? (j) => j.d === day : (j) => j.d >= since;
     const newList = pass.filter(([j]) => inRange(j));
     const hiddenList = hidden.filter(([j]) => inRange(j));
 
@@ -361,7 +364,7 @@
     const counts = {};
     for (const [j] of pass) counts[j.d] = (counts[j.d] || 0) + 1;
     const days = Object.keys(counts).sort().reverse().slice(0, 21);
-    $("day-counts").innerHTML = days.map((d) => `<button data-day="${d}" class="${d === since ? "active" : ""}"><span>${fmtDate(d)}${d === META.today ? "（最新）" : ""}</span><span class="n">${counts[d]} 則</span></button>`).join("");
+    $("day-counts").innerHTML = days.map((d) => `<button data-day="${d}" class="${day ? (d === day ? "active" : "") : (d >= since ? "inrange" : "")}"><span>${fmtDate(d)}${d === META.today ? "（最新）" : ""}</span><span class="n">${counts[d]} 則</span></button>`).join("");
 
     const favs = Object.values(store.fav).sort((a, b) => (b.added || "").localeCompare(a.added || ""));
     const apps = Object.values(store.applied).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
@@ -379,13 +382,15 @@
     let note = "";
     if (tab === "new") {
       items = newList;
+      const when = day ? `只顯示${fmtDate(day)}新增` : `${fmtDate(since)}起新增`;
       note = mode === "diff"
-        ? `${fmtDate(since)}起新增、鬆審查才會出現（嚴審查會被篩掉）的招聘共 ${newList.length} 則。`
-        : `${fmtDate(since)}起新增、符合條件的招聘共 ${newList.length} 則（${mode === "loose" ? "鬆審查" : "嚴審查"}）。`;
-      if (!newList.length && since > (META.today || "")) note = "上次打開之後還沒有新的招聘。可以按左邊「最新一天」看最近一次更新的內容。";
+        ? `${when}、鬆審查才會出現（嚴審查會被篩掉）的招聘共 ${newList.length} 則。`
+        : `${when}、符合條件的招聘共 ${newList.length} 則（${mode === "loose" ? "鬆審查" : "嚴審查"}）。`;
+      if (day) note += "再按一次同一天，或用上面的日期和按鈕，可以回到「從某天起」的顯示。";
+      if (!day && !newList.length && since > (META.today || "")) note = "上次打開之後還沒有新的招聘。可以按左邊「最新一天」看最近一次更新的內容。";
     } else if (tab === "hidden") {
       items = hiddenList;
-      note = `這些招聘有你不符合的硬性門檻（${fmtDate(since)}起，共 ${hiddenList.length} 則）。如果發現判斷錯誤，可以直接點進原網站確認。`;
+      note = `這些招聘有你不符合的硬性門檻（${day ? `只看${fmtDate(day)}` : `${fmtDate(since)}起`}，共 ${hiddenList.length} 則）。如果發現判斷錯誤，可以直接點進原網站確認。`;
     } else if (tab === "nofit") {
       items = nofitList.map((j) => [j, null]);
       note = `標為不適配的招聘共 ${nofitList.length} 則，不管選哪個日期都不會出現在「招聘」。按「移回」可以放回去。`;
@@ -563,11 +568,11 @@
       if (e.target.id === "since" || e.target.id === "import") return;
       onFormChange();
     });
-    $("since").addEventListener("change", () => { store.since = $("since").value; page = 0; save(false); render(); });
+    $("since").addEventListener("change", () => { store.since = $("since").value; store.day = null; page = 0; save(false); render(); });
     document.querySelectorAll(".quick button").forEach((b) => (b.onclick = () => setSince(b.dataset.since)));
     $("day-counts").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-day]");
-      if (b) { store.since = b.dataset.day; $("since").value = store.since; page = 0; save(false); render(); }
+      if (b) { store.day = store.day === b.dataset.day ? null : b.dataset.day; page = 0; save(false); render(); }
     });
     $("tabs").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-tab]");
@@ -661,6 +666,7 @@
       store.visit.prevDay = store.visit.lastDay;
       store.visit.lastDay = META.today;
       store.since = defaultSince() || META.today;
+      store.day = null;
       save(false);
     }
     buildForm();

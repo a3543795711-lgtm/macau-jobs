@@ -84,6 +84,7 @@ details.panel > summary { cursor: pointer; list-style: revert; margin-bottom: 4p
   display: flex; justify-content: space-between; border: none; border-radius: 4px; padding: 3px 6px; text-align: left; width: 100%;
 }
 .day-counts button.active { background: var(--accent-soft); color: var(--accent); }
+.day-counts button.inrange { background: #f3f6fb; }
 .day-counts .n { color: var(--muted); }
 
 .sources { padding-left: 18px; margin: 4px 0; font-size: 13px; }
