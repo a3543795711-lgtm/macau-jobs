@@ -32,6 +32,7 @@ MACAU = timezone(timedelta(hours=8))
 KEEP_INACTIVE_DAYS = 2      # 網站上消失超過這天數，就不再顯示
 FORGET_JOB_DAYS = 30        # 消失超過這天數，從記錄刪掉詳細資料（但「看過」的記錄永久保留）
 MAX_DETAIL_FAILS = 3
+REAPPEAR_DAYS = 30          # 同公司同職稱下架超過這天數又出現，算新招聘（一直掛著的頑固招聘照樣沿用舊日期）
 
 lock = threading.Lock()
 
@@ -79,6 +80,15 @@ def load_state():
     st.setdefault("jobs", {})
     st.setdefault("pending", {})
     st.setdefault("sites", {})
+    if "klast" not in st:
+        # 每個「公司＋職稱」最後一次在網站上看到的日子。舊資料沒有，從現有招聘推算
+        st["klast"] = {}
+        for job in st["jobs"].values():
+            k = job.get("key")
+            if k and job.get("last", "") > st["klast"].get(k, ""):
+                st["klast"][k] = job["last"]
+        for k, first in st["keys"].items():
+            st["klast"].setdefault(k, first)
     return st
 
 
@@ -97,10 +107,11 @@ def save_state(st):
     tmp = STATE_PATH + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         f.write("{\n")
-        for i, name in enumerate(["keys", "jobs", "pending", "sites"]):
+        names = ["keys", "klast", "jobs", "pending", "sites"]
+        for i, name in enumerate(names):
             f.write(f' "{name}": ')
             dump_lines(st[name], f, " ")
-            f.write(",\n" if i < 3 else "\n")
+            f.write(",\n" if i < len(names) - 1 else "\n")
         f.write("}\n")
     os.replace(tmp, STATE_PATH)
 
@@ -115,8 +126,11 @@ def finalize(st, site, rec, day):
     key = make_key(site, rec.get("company"), rec.get("title"))
     discovered = st["pending"].pop(uid, {}).get("found", day)
     first = st["keys"].get(key)
-    if first is None or discovered < first:
+    last = st["klast"].get(key)
+    if first is None or discovered < first or (last and days_between(last, discovered) > REAPPEAR_DAYS):
         st["keys"][key] = first = discovered
+    if (st["klast"].get(key) or "") < day:
+        st["klast"][key] = day
     st["jobs"][uid] = {
         "site": site,
         "url": rec.get("url"),
@@ -161,6 +175,8 @@ def run_site(st, mod_name, deadline, max_details, day, log):
             job = st["jobs"].get(uid)
             if job:
                 job["last"] = day
+                if job.get("key") and (st["klast"].get(job["key"]) or "") < day:
+                    st["klast"][job["key"]] = day
             else:
                 p = st["pending"].setdefault(uid, {"found": day, "fails": 0})
                 p["seen"] = day
