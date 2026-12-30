@@ -1,54 +1,54 @@
 {
- "updated": "2026-12-30 07:39",
- "today": "2026-12-30",
- "count": 7213,
+ "updated": "2026-12-31 07:55",
+ "today": "2026-12-31",
+ "count": 7207,
  "sources": [
   {
    "name": "hello-jobs.com",
-   "ok": "2026-12-30",
-   "listed": 2465,
+   "ok": "2026-12-31",
+   "listed": 2472,
    "error": null
   },
   {
    "name": "job853.com",
-   "ok": "2026-12-29",
-   "listed": 1849,
-   "error": "2026-12-30 列表失敗：HTTPSConnectionPool(host='www.job853.com', port=443): Read timed out. (read timeout=30)"
+   "ok": "2026-12-31",
+   "listed": 1850,
+   "error": null
   },
   {
    "name": "jobscall.me",
-   "ok": "2026-12-30",
-   "listed": 311,
+   "ok": "2026-12-31",
+   "listed": 314,
    "error": null
   },
   {
    "name": "jobu.pro",
-   "ok": "2026-12-30",
-   "listed": 1137,
+   "ok": "2026-12-31",
+   "listed": 1138,
    "error": null
   },
   {
    "name": "jobwonders.com",
    "ok": "2026-12-30",
    "listed": 635,
-   "error": null
+   "error": "2026-12-31 列表失敗：HTTPSConnectionPool(host='www.jobwonders.com', port=443): Max retries exceeded with url: /web/JobType?page=1 (Caused by NewConnectionError(\"HTTPSConnection(host='www.jobwonders.com', port=443): Failed"
   },
   {
    "name": "macauhr.com",
-   "ok": "2026-12-30",
+   "ok": "2026-12-31",
    "listed": 1242,
    "error": null
   },
   {
    "name": "macaujobfinder.com",
-   "ok": "2026-12-30",
+   "ok": "2026-12-31",
    "listed": 378,
    "error": null
   },
   {
    "name": "sendcv.me",
-   "ok": "2026-12-30",
-   "listed": 215,
+   "ok": "2026-12-31",
+   "listed": 200,
    "error": null
   }
  ],
