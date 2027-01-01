@@ -1,54 +1,54 @@
 {
- "updated": "2027-01-01 07:38",
- "today": "2027-01-01",
- "count": 7158,
+ "updated": "2027-01-02 07:36",
+ "today": "2027-01-02",
+ "count": 7125,
  "sources": [
   {
    "name": "hello-jobs.com",
-   "ok": "2027-01-01",
+   "ok": "2027-01-02",
    "listed": 2485,
    "error": null
   },
   {
    "name": "job853.com",
-   "ok": "2026-12-31",
-   "listed": 1850,
-   "error": "2027-01-01 列表失敗：HTTPSConnectionPool(host='www.job853.com', port=443): Read timed out. (read timeout=30)"
+   "ok": "2027-01-02",
+   "listed": 1852,
+   "error": null
   },
   {
    "name": "jobscall.me",
-   "ok": "2027-01-01",
+   "ok": "2027-01-02",
    "listed": 310,
    "error": null
   },
   {
    "name": "jobu.pro",
-   "ok": "2027-01-01",
-   "listed": 1110,
+   "ok": "2027-01-02",
+   "listed": 1109,
    "error": null
   },
   {
    "name": "jobwonders.com",
-   "ok": "2027-01-01",
-   "listed": 635,
+   "ok": "2027-01-02",
+   "listed": 636,
    "error": null
   },
   {
    "name": "macauhr.com",
-   "ok": "2027-01-01",
+   "ok": "2027-01-02",
    "listed": 1242,
    "error": null
   },
   {
    "name": "macaujobfinder.com",
-   "ok": "2027-01-01",
+   "ok": "2027-01-02",
    "listed": 378,
    "error": null
   },
   {
    "name": "sendcv.me",
-   "ok": "2027-01-01",
-   "listed": 198,
+   "ok": "2027-01-02",
+   "listed": 191,
    "error": null
   }
  ],
